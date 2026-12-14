@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ANIME RELIC — Side Quest Roguelike</title>
+<style>
+:root{--bg:#101323;--panel:#1b2138;--panel2:#252d49;--ink:#f4f2ff;--muted:#b8bfd8;--gold:#ffd66b;--cyan:#74e6ef;--red:#ff7188;--green:#91f0a3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#28365c,#101323 55%);color:var(--ink);font-family:system-ui,"Tahoma",sans-serif}
+main{max-width:1000px;margin:auto;padding:18px 14px 40px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.logo{font-weight:1000;letter-spacing:2px;color:var(--gold);font-size:1.25rem}.sub{color:var(--muted);font-size:.9rem}
+.panel{background:linear-gradient(145deg,var(--panel),#171c30);border:1px solid #465174;border-radius:16px;padding:15px;margin-top:14px;box-shadow:0 10px 30px #0005}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(1.5rem,5vw,2.5rem);margin-bottom:6px}h2{font-size:1.1rem;margin-bottom:10px}.muted{color:var(--muted)}.gold{color:var(--gold)}
+.scene{position:relative;overflow:hidden;border:2px solid #63719a;border-radius:13px;background:#121a32}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+.scene-label{position:absolute;left:10px;top:8px;background:#080d20c9;padding:5px 9px;border-radius:7px;font-size:.8rem;color:#e4eaff}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.barbox{background:#11172a;border-radius:10px;padding:10px}.barhead{display:flex;justify-content:space-between;font-size:.88rem;font-weight:800;gap:8px}.track{height:11px;background:#38405b;border-radius:99px;overflow:hidden;margin-top:7px}.fill{height:100%;width:100%;transition:width .25s;background:linear-gradient(90deg,#5de18a,#b5f68e)}.enemyfill{background:linear-gradient(90deg,#ff5479,#ffad78)}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.chip{background:#303957;border:1px solid #526187;border-radius:99px;padding:5px 9px;font-size:.82rem}
+.layout{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+button{font:inherit;font-weight:850;color:var(--ink);background:#344263;border:1px solid #687aa9;border-radius:11px;padding:12px 8px;cursor:pointer;box-shadow:0 3px 0 #0b1020;transition:transform .08s,filter .12s}
+button:hover{filter:brightness(1.16)}button:active{transform:translateY(2px);box-shadow:none}button:disabled{opacity:.4;cursor:not-allowed}
+.primary{background:#6652a8;border-color:#a18ae9}.magic{background:#285f79;border-color:#63c8e8}.defend{background:#28634e;border-color:#73dca7}.danger{background:#793c55;border-color:#df7896}
+.log{height:180px;overflow:auto;background:#0e1426;border-radius:10px;padding:10px;font-size:.9rem;line-height:1.55}.log p{margin:0 0 5px}.loot{border:1px solid #526187;background:#121a30;border-radius:10px;padding:11px;margin:8px 0}.loot strong{color:var(--gold)}.loot small{display:block;color:var(--muted);margin-top:3px}
+.footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:18px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.bars{gap:7px}.actions{grid-template-columns:repeat(2,1fr)}.log{height:145px}}
+</style>
+</head>
+<body><main>
+<header class="head"><div><div class="logo">⚔ ANIME RELIC</div><div class="sub">SIDE-VIEW • TURN-BASED • ROGUELIKE</div></div><div class="chip">RUN <span id="runNo">01</span> · FLOOR <span id="floorNo">1</span></div></header>
+<section class="panel">
+<h1>หอคอยเศษเสี้ยวตำนาน</h1><p class="muted">ทุกชั้นสุ่มศัตรู อาวุธ และพลังเวท จัดทีมตัวเองให้รอดจนถึงบอสสุดท้าย</p>
+<div class="scene"><span class="scene-label" id="sceneLabel">FLOOR 1 · WIND SHRINE</span><canvas id="screen" width="480" height="210"></canvas></div>
+<div class="bars">
+ <div class="barbox"><div class="barhead"><span>🧑 นักเดินทาง</span><span id="hpText">100 / 100</span></div><div class="track"><div class="fill" id="hpBar"></div></div></div>
+ <div class="barbox"><div class="barhead"><span id="bossName">🐦 เจ้านกพายุ</span><span id="bossHpText">75 / 75</span></div><div class="track"><div class="fill enemyfill" id="bossHpBar"></div></div></div>
+</div>
+<div class="stats"><span class="chip">⚔ ATK <b id="atk">12</b></span><span class="chip">✨ เวท <b id="mag">8</b></span><span class="chip">🛡 DEF <b id="def">3</b></span><span class="chip">🧪 ยา <b id="pots">2</b></span><span class="chip">💠 มานา <b id="mana">30</b></span></div>
+</section>
+<div class="layout">
+<section class="panel"><h2>คำสั่งต่อสู้</h2><div class="actions">
+<button class="primary" onclick="act('attack')">⚔ โจมตี</button><button class="magic" onclick="act('skill')">✦ สกิล</button><button class="magic" onclick="act('spell')">🔮 เวทมนตร์</button><button class="defend" onclick="act('guard')">🛡 ตั้งรับ</button><button onclick="act('potion')">🧪 ใช้ยา</button><button class="danger" onclick="act('focus')">⚡ รวมพลัง</button>
+</div><p class="muted" style="margin:12px 0 0;font-size:.83rem">ทุกการกระทำใช้ 1 เทิร์น ยกเว้นเมื่อเกมจบ เลือกจังหวะให้ดี!</p>
+<h2 style="margin-top:18px">บันทึกการต่อสู้</h2><div class="log" id="log" aria-live="polite"><p>✦ ประตูหอคอยเปิดออก... ศัตรูปรากฏตัว!</p></div></section>
+<aside class="panel"><h2>Relic ที่สวมใส่</h2><div class="loot"><strong id="weapon">ดาบผู้กล้าฝึกหัด</strong><small id="weaponDesc">โจมตีพื้นฐาน +0</small></div><div class="loot"><strong id="skillName">หมัดทะลวง</strong><small id="skillDesc">ใช้มานา 8 · โจมตีแรง</small></div><div class="loot"><strong id="spellName">ประกายอาคม</strong><small id="spellDesc">ใช้มานา 10 · เวทมนตร์</small></div>
+<h2 style="margin-top:17px">ข้อมูลศัตรู</h2><p id="bossInfo" class="muted">บอสปีกพายุ: เคลื่อนที่ไว โจมตีหลายครั้ง และใช้เวทลม</p><div id="reward" class="loot" hidden></div><button id="continue" class="primary" style="width:100%;margin-top:8px" onclick="nextFloor()" hidden>ไปชั้นถัดไป ➜</button><button id="restart" style="width:100%;margin-top:8px" onclick="newRun()" hidden>เริ่ม Run ใหม่ ↻</button></aside>
+</div><div class="footer">เกมต้นแบบแฟนตาซีที่ได้แรงบันดาลใจจากอนิเมะแนวต่อสู้ · ตัวละครและภาพเป็นงานต้นฉบับ ไม่ใช่เกมทางการ</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),ctx=$('screen').getContext('2d');
+const bosses=[
+ {name:'🐦 เจ้านกพายุ',kind:'bird',hp:75,atk:9,def:1,info:'บอสปีกพายุ: ว่องไว โจมตี 2 ครั้ง และร่ายเวทสายลม',moves:['โฉบเฉี่ยว','กรงเล็บวายุ','พายุหมุน']},
+ {name:'🐺 หมาป่าเงาจันทร์',kind:'wolf',hp:105,atk:13,def:3,info:'นักล่าเงา: ชอบพุ่งชนและกัดอย่างหนัก บางครั้งสะสมพลัง',moves:['พุ่งขย้ำ','กัดฉีก','คำราม']},
+ {name:'🗿 โกเลมหินผา',kind:'golem',hp:150,atk:16,def:7,info:'ยักษ์ศิลา: เชื่องช้า เกราะสูง แต่ทุบพื้นสร้างความเสียหายรุนแรง',moves:['หมัดศิลา','แผ่นดินสะเทือน','ตั้งการ์ด']}
+];
+const weapons=[
+ ['ดาบเพลิงผนึก','ATK +5 · ฟันเปลวไฟ',5],['คมดาบสายฟ้า','ATK +4 · โอกาสช็อต',4],['เคียวจันทรา','ATK +6 · คมกริบ',6],['สนับมืออสูร','ATK +8 · ระยะประชิด',8],['ธนูวิญญาณ','ATK +3 · ยิงแม่นยำ',3]
+],skills=[['หมัดทะลวง',8,1.8],['ฟันคลื่นดาบ',10,2.1],['เงาพริบตา',9,2.0],['หอกอัสนี',12,2.4]],spells=[['ประกายอาคม',10,1.7],['พายุสุริยะ',14,2.2],['หอกน้ำแข็ง',12,2.0],['มังกรเพลิง',16,2.5]];
+let p,boss,floor=1,run=1,turn=0,guard=false,done=false,boost=0;
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function say(s){let p=document.createElement('p');p.textContent=s;$('log').append(p);$('log').scrollTop=$('log').scrollHeight}
+function setBar(id,textId,v,max){$(id).style.width=Math.max(0,v/max*100)+'%';$(textId).textContent=Math.max(0,v)+' / '+max}
+function stats(){ $('atk').textContent=p.atk; $('mag').textContent=p.mag; $('def').textContent=p.def;$('pots').textContent=p.pots;$('mana').textContent=p.mana;setBar('hpBar','hpText',p.hp,p.max);setBar('bossHpBar','bossHpText',boss.hp,boss.max)}
+function newRun(){floor=1;run++;startFloor()}
+function startFloor(){
+ done=false;guard=false;boost=0;turn=0;
+ p=p||{max:100,hp:100,atk:12,mag:8,def:3,mana:30,maxMana:30,pots:2};
+ boss={...pick(bosses)};boss.max=boss.hp;
+ $('runNo').textContent=String(run).padStart(2,'0');$('floorNo').textContent=floor;$('sceneLabel').textContent=`FLOOR ${floor} · ${['WIND SHRINE','MOON FOREST','STONE RUINS'][(floor-1)%3]}`;
+ $('bossName').textContent=boss.name;$('bossInfo').textContent=boss.info;$('log').innerHTML='';say(`ชั้น ${floor}: ${boss.name} ปรากฏตัว!`);$('reward').hidden=true;$('continue').hidden=true;$('restart').hidden=true;
+ if(floor>1){p.hp=Math.min(p.max,p.hp+22);p.mana=Math.min(p.maxMana,p.mana+12);say('พักฟื้นระหว่างชั้น: ฟื้น HP 22 และมานา 12')}
+ stats();draw();$('weapon').textContent=weapon[0];$('weaponDesc').textContent='ATK +'+weapon[2]+' · '+weapon[1];$('skillName').textContent=skill[0];$('skillDesc').textContent='ใช้มานา '+skill[1]+' · พลังโจมตี x'+skill[2];$('spellName').textContent=spell[0];$('spellDesc').textContent='ใช้มานา '+spell[1]+' · พลังเวท x'+spell[2];
+}
+let weapon,skill,spell;
+function rollRelics(){weapon=pick(weapons);skill=pick(skills);spell=pick(spells);p.atk=12+weapon[2];p.mag=8+Math.floor(Math.random()*5)}
+function draw(){
+ const c=ctx;c.clearRect(0,0,480,210);c.fillStyle='#182746';c.fillRect(0,0,480,210);
+ for(let i=0;i<9;i++){c.fillStyle=i%2?'#263b5a':'#304765';c.fillRect(i*60,105,58,55)}
+ c.fillStyle='#52617c';c.fillRect(0,160,480,50);c.fillStyle='#73819a';for(let i=0;i<480;i+=24)c.fillRect(i,160,12,3);
+ // distant ruins
+ c.fillStyle='#263653';c.fillRect(25,62,35,98);c.fillRect(70,85,24,75);c.fillRect(385,52,40,108);c.fillRect(430,90,25,70);
+ // hero pixel sprite
+ const heroX=105,base=158;c.fillStyle='#e9c49b';c.fillRect(heroX+10,base-49,18,18);c.fillStyle='#523b65';c.fillRect(heroX+7,base-54,23,9);c.fillStyle='#53a8c9';c.fillRect(heroX+7,base-31,24,25);c.fillStyle='#27344d';c.fillRect(heroX+8,base-7,8,8);c.fillRect(heroX+22,base-7,8,8);c.fillStyle='#f6e6b7';c.fillRect(heroX+31,base-29,24,4);c.fillRect(heroX+51,base-33,4,12);
+ // boss sprites by type
+ let x=320;c.fillStyle=boss.kind==='bird'?'#8de7f2':boss.kind==='wolf'?'#8e83bd':'#a6a9b7';
+ if(boss.kind==='bird'){c.fillRect(x+8,base-49,42,23);c.fillRect(x+20,base-64,22,18);c.fillRect(x+37,base-59,18,5);c.fillStyle='#f5d36a';c.fillRect(x+52,base-58,9,5);c.fillStyle='#5a8eaa';c.fillRect(x+4,base-43,20,8);c.fillRect(x+20,base-26,5,25);c.fillRect(x+42,base-26,5,25);c.fillStyle='#fff';c.fillRect(x+35,base-60,4,4)}
+ else if(boss.kind==='wolf'){c.fillRect(x+5,base-42,52,27);c.fillRect(x+42,base-54,22,20);c.fillRect(x+44,base-65,8,14);c.fillRect(x+58,base-64,8,13);c.fillStyle='#f3d6ff';c.fillRect(x+60,base-47,4,4);c.fillStyle='#615b83';c.fillRect(x+12,base-17,8,17);c.fillRect(x+44,base-17,8,17)}
+ else{c.fillRect(x+7,base-65,54,58);c.fillRect(x,base-56,15,30);c.fillRect(x+55,base-56,15,30);c.fillStyle='#e6c36b';c.fillRect(x+20,base-51,7,7);c.fillRect(x+43,base-51,7,7);c.fillStyle='#747e96';c.fillRect(x+16,base-7,12,8);c.fillRect(x+42,base-7,12,8)}
+ c.fillStyle='#fff';c.font='10px monospace';c.fillText('HERO',100,190);c.fillText('BOSS',330,190);
+}
+function enemyTurn(){
+ if(done)return;let dmg=0,move='';
+ if(boss.kind==='bird'){let n=Math.random();if(n<.65){dmg= boss.atk- p.def;move='โฉบโจมตีรวดเร็ว';}else{dmg=boss.atk+5-p.def;move='พายุสายลม';}}
+ else if(boss.kind==='wolf'){let n=Math.random();if(n<.35){dmg=boss.atk+7-p.def;move='พุ่งขย้ำ';}else if(n<.7){dmg=boss.atk-p.def;move='กัดฉีก';}else{boss.atk+=2;move='คำรามสะสมพลัง';}}
+ else{let n=Math.random();if(n<.55){dmg=boss.atk+5-p.def;move='หมัดศิลาทุบพื้น';}else if(n<.8){dmg=Math.max(1,boss.atk-2-p.def);move='เศษหินกระแทก';}else{boss.def+=2;move='เสริมเกราะหิน';}}
+ dmg=Math.max(1,dmg);if(guard){dmg=Math.ceil(dmg*.35);guard=false;move+=' แต่ถูกลดด้วยการตั้งรับ'}p.hp=Math.max(0,p.hp-dmg);say(`${boss.name} ใช้${move} สร้างความเสียหาย ${dmg}`);if(p.hp<=0){finish(false);return}stats();draw();
+}
+function afterPlayer(){stats();draw();if(boss.hp<=0){finish(true);return}enemyTurn();stats()}
+function act(type){if(done)return;turn++;
+ if(type==='attack'){let d=Math.max(1,p.atk+Math.floor(Math.random()*5)-boss.def);boss.hp-=d;say(`โจมตีปกติ สร้างความเสียหาย ${d}`)}
+ if(type==='skill'){if(p.mana<skill[1]){say('มานาไม่พอ!');return}p.mana-=skill[1];let d=Math.max(1,Math.floor(p.atk*skill[2])-boss.def);boss.hp-=d;say(`ใช้ ${skill[0]} สร้างความเสียหาย ${d}`)}
+ if(type==='spell'){if(p.mana<spell[1]){say('มานาไม่พอ!');return}p.mana-=spell[1];let d=Math.max(1,Math.floor(p.mag*spell[2])-Math.floor(boss.def/2));boss.hp-=d;say(`ร่าย ${spell[0]} สร้างความเสียหายเวท ${d}`)}
+ if(type==='guard'){guard=true;p.mana=Math.min(p.maxMana,p.mana+4);say('ตั้งรับ! เทิร์นนี้จะลดความเสียหายที่ได้รับ และฟื้นมานา 4')}
+ if(type==='potion'){if(p.pots<=0){say('ยาไม่เหลือแล้ว');return}if(p.hp===p.max){say('HP เต็มอยู่แล้ว');return}p.pots--;let heal=Math.min(32,p.max-p.hp);p.hp+=heal;say(`ใช้ยา ฟื้น HP ${heal}`)}
+ if(type==='focus'){p.mana=Math.min(p.maxMana,p.mana+12);boost++;say('รวมพลัง! ฟื้นมานา 12')}
+ afterPlayer();
+}
+function finish(win){done=true;if(win){say('🏆 ชนะบอส! ได้รับเศษตำนาน');let r=pick(['พลังชีวิตสูงสุด +12','พลังโจมตี +3','พลังเวท +4','มานาสูงสุด +8']);$('reward').hidden=false;$('reward').innerHTML='<strong>รางวัล: '+r+'</strong><small>รับโบนัสทันทีเมื่อไปชั้นต่อไป</small>';if(r.includes('ชีวิต')){p.max+=12;p.hp+=12}else if(r.includes('โจมตี'))p.atk+=3;else if(r.includes('เวท'))p.mag+=4;else{p.maxMana+=8;p.mana+=8}$('continue').hidden=false;if(floor>=5){$('continue').textContent='จบ Run — เริ่มใหม่';$('continue').onclick=()=>newRun()}else{$('continue').textContent='ไปชั้นถัดไป ➜';$('continue').onclick=()=>nextFloor()}}
+ else{say('💀 นักเดินทางพ่ายแพ้... Run นี้สิ้นสุดลง');$('restart').hidden=false;$('continue').hidden=true}stats()}
+function nextFloor(){floor++;rollRelics();startFloor()}
+function init(){p={max:100,hp:100,atk:12,mag:8,def:3,mana:30,maxMana:30,pots:2};rollRelics();startFloor()}
+init();
+</script></body></html>
